@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Chore Pool</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+          </span>
+          Chore Pool
+        </a>
+        <div class="topbar-right">
+          <label class="viewer">
+            <span class="viewer-label">Viewing as</span>
+            <select id="viewer" aria-label="Who is using the app"></select>
+          </label>
+          <span class="private-badge">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Private
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <section class="closed-screen container" id="closed-screen" hidden aria-labelledby="closed-heading">
+      <div class="closed-card">
+        <span class="closed-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </span>
+        <h1 id="closed-heading">Chore Pool is taking a break</h1>
+        <p class="closed-message" id="closed-message"></p>
+        <p class="closed-until" id="closed-until"></p>
+        <button type="button" class="btn btn-ghost btn-sm" id="show-unlock">Owner unlock</button>
+        <form class="unlock-form" id="unlock-form" hidden autocomplete="off">
+          <label class="sr-only" for="unlock-pin">Owner code</label>
+          <input id="unlock-pin" type="password" maxlength="40" placeholder="Owner code" required />
+          <button type="submit" class="btn btn-primary">Unlock</button>
+          <p class="unlock-error" id="unlock-error" hidden>That code isn't right.</p>
+        </form>
+      </div>
+    </section>
+
+    <main class="container" id="app-main">
+      <div class="pause-banner" id="pause-banner" hidden>
+        <span id="pause-banner-text"></span>
+        <button type="button" class="btn btn-sm btn-primary" id="banner-resume">Turn app back on</button>
+      </div>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="today-date"></p>
+          <h1 id="greeting">Welcome</h1>
+          <p class="lede" id="lede"></p>
+          <p class="hero-badge" id="hero-badge" hidden></p>
+          <div class="points-meter" id="points-meter" hidden>
+            <div class="pips" id="points-pips" aria-hidden="true"></div>
+            <span id="points-text"></span>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="view-inbox-btn" hidden>View my requests</button>
+            <button type="button" class="btn btn-primary" id="request-btn" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Request a chore
+            </button>
+            <a class="btn btn-ghost" href="#people" id="manage-family-link">Manage family</a>
+          </div>
+        </div>
+        <canvas id="hero-3d" class="hero-3d" aria-hidden="true"></canvas>
+      </section>
+
+      <nav class="page-tabs" id="page-tabs" aria-label="Sections" hidden>
+        <button type="button" data-page="home" class="active">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+          Home
+        </button>
+        <button type="button" data-page="deals">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+          Deals
+          <span class="new-pill">New</span>
+        </button>
+        <button type="button" data-page="mountain">
+          <span class="soon-pill">Coming soon</span>
+          Punishment Mountain
+        </button>
+      </nav>
+
+      <section class="mountain-view" id="mountain-view" hidden aria-labelledby="mountain-heading">
+        <div class="teaser">
+          <svg class="teaser-art" viewBox="0 0 240 120" aria-hidden="true">
+            <path d="M10 110 L85 30 L120 68 L150 40 L230 110 Z" fill="currentColor" opacity="0.18"/>
+            <path d="M40 110 L110 18 L180 110 Z" fill="currentColor" opacity="0.35"/>
+            <path d="M110 18 L96 36 L104 33 L110 40 L117 33 L124 36 Z" fill="#fff" opacity="0.9"/>
+            <path d="M110 18 V4 M110 4 L124 9 L110 13" stroke="#dc2626" stroke-width="2.5" fill="#dc2626" stroke-linejoin="round"/>
+          </svg>
+          <span class="soon-pill big">Coming soon</span>
+          <h2 id="mountain-heading">Punishment Mountain</h2>
+          <p class="teaser-text">Something big is on the horizon. Punishment Mountain arrives next year. Stay tuned.</p>
+          <p class="teaser-date">Coming in 2027</p>
+        </div>
+      </section>
+
+      <section class="deals-view" id="deals-view" hidden aria-labelledby="deals-heading">
+        <div class="deals-head">
+          <h2 id="deals-heading">Exclusive deals</h2>
+          <p class="panel-sub">Special chores at special prices. Bundles get you more done for fewer chore points.</p>
+        </div>
+        <div class="deals-grid" id="deals-grid"></div>
+      </section>
+
+      <div id="home-view">
+      <section class="stats" aria-label="Summary">
+        <div class="stat"><span class="stat-label" id="stat-label-0"></span><span class="stat-value" id="stat-0">0</span></div>
+        <div class="stat"><span class="stat-label" id="stat-label-1"></span><span class="stat-value" id="stat-1">0</span></div>
+        <div class="stat"><span class="stat-label" id="stat-label-2"></span><span class="stat-value" id="stat-2">0</span></div>
+        <div class="stat"><span class="stat-label" id="stat-label-3"></span><span class="stat-value" id="stat-3">0</span></div>
+      </section>
+
+      <div class="layout">
+        <section class="panel" aria-labelledby="chores-heading">
+          <div class="panel-head">
+            <h2 id="chores-heading">Requests</h2>
+            <div class="segmented" id="tabs" role="group" aria-label="Filter chores"></div>
+          </div>
+          <ul class="chore-list" id="chore-list"></ul>
+        </section>
+
+        <aside class="side">
+          <section class="panel owner-panel" id="owner-panel" hidden aria-labelledby="owner-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="owner-heading">Owner controls</h2>
+                <p class="panel-sub">Only you can see this.</p>
+              </div>
+            </div>
+            <p class="owner-status" id="owner-status"></p>
+            <button type="button" class="btn btn-ghost owner-btn" id="owner-toggle"></button>
+          </section>
+
+          <section class="panel" id="people" aria-labelledby="people-heading">
+            <div class="panel-head"><h2 id="people-heading">Family</h2></div>
+            <ul class="people-list" id="people-list"></ul>
+            <form class="inline-form" id="person-form" autocomplete="off">
+              <label class="sr-only" for="person-name">Name</label>
+              <input id="person-name" type="text" maxlength="30" placeholder="Name, e.g. Mom or Sam" required />
+              <label class="sr-only" for="person-role">Role</label>
+              <select id="person-role" class="role-select">
+                <option value="parent">Parent</option>
+                <option value="kid" selected>Kid</option>
+              </select>
+              <button type="submit" class="btn btn-secondary">Add</button>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="week-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="week-heading">This week</h2>
+                <p class="panel-sub">Stars earned from finished chores in the last 7 days</p>
+              </div>
+            </div>
+            <ul class="week-list" id="week-list"></ul>
+          </section>
+        </aside>
+      </div>
+      </div>
+
+      <footer class="footer">
+        Private app · Data is saved on this device only · © 2026 Sodagaming67
+      </footer>
+    </main>
+
+    <dialog id="request-dialog" aria-labelledby="request-title">
+      <form id="request-form" class="dialog-body" autocomplete="off">
+        <h2 id="request-title">Request a chore</h2>
+        <p class="dialog-sub">For special jobs, not everyday chores. Your kids can accept it or tell you it's too hard.</p>
+        <div class="field">
+          <label for="req-title">What do you need done?</label>
+          <input id="req-title" type="text" maxlength="60" placeholder="e.g. Clean out the garage shelves" required />
+        </div>
+        <div class="field">
+          <label for="req-details">Details <span class="optional">(optional)</span></label>
+          <textarea id="req-details" rows="3" maxlength="300" placeholder="Anything they should know: where, how, what to use…"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="req-for">Ask</label>
+            <select id="req-for"></select>
+          </div>
+          <div class="field">
+            <label for="req-due">Needed by <span class="optional">(optional)</span></label>
+            <input id="req-due" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="req-effort">How big is it?</label>
+          <select id="req-effort">
+            <option value="1">Quick · 1 star</option>
+            <option value="2" selected>Small · 2 stars</option>
+            <option value="3">Medium · 3 stars</option>
+            <option value="5">Big · 5 stars</option>
+          </select>
+        </div>
+        <p class="dialog-cost" id="req-cost"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Send request</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="decline-dialog" aria-labelledby="decline-title">
+      <form id="decline-form" class="dialog-body" autocomplete="off">
+        <h2 id="decline-title">Too hard?</h2>
+        <p class="dialog-sub" id="decline-sub"></p>
+        <div class="field">
+          <label for="decline-reason">Why? <span class="optional">(optional, but it helps)</span></label>
+          <textarea id="decline-reason" rows="3" maxlength="200" placeholder="e.g. The boxes are too heavy for me to lift"></textarea>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Send answer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="pause-dialog" aria-labelledby="pause-title">
+      <form id="pause-form" class="dialog-body" autocomplete="off">
+        <h2 id="pause-title">Shut down the app for a while</h2>
+        <p class="dialog-sub">Everyone else will see a "taking a break" screen until it reopens. You can still get in with your owner code.</p>
+        <div class="field">
+          <label for="pause-until">How long?</label>
+          <select id="pause-until">
+            <option value="manual">Until I turn it back on</option>
+            <option value="1h">1 hour</option>
+            <option value="tomorrow">Until tomorrow morning</option>
+            <option value="3d">3 days</option>
+            <option value="1w">1 week</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pause-message">Message for everyone <span class="optional">(optional)</span></label>
+          <input id="pause-message" type="text" maxlength="120" placeholder="e.g. Making some upgrades. Back soon!" />
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-danger">Shut down</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <span id="toast-msg"></span>
+      <button type="button" class="toast-undo" id="toast-undo">Undo</button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

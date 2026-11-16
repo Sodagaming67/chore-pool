@@ -1,0 +1,18 @@
+# Chore Pool
+
+Private app for a small invited group (not public). Owner: Sodagaming67. All rights reserved.
+
+## Tools (all free & open source)
+- [Vite](https://vite.dev): dev server and build tool
+- [Three.js](https://threejs.org): 3D graphics
+- [GSAP](https://gsap.com): animations (free, including all plugins)
+
+## Run it
+```
+npm install
+npm run dev
+```
+Then open the link it prints (usually http://localhost:5173).
+
+## Build for later
+`npm run build` outputs a static site to `dist/`.
