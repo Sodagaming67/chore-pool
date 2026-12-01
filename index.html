@@ -169,21 +169,6 @@
             <div class="share-body" id="share-body"></div>
           </section>
 
-          <section class="panel" id="synccode-panel" aria-labelledby="synccode-heading">
-            <div class="panel-head">
-              <div>
-                <h2 id="synccode-heading">Sync code</h2>
-                <p class="panel-sub">Share chores with another device by text. No account needed.</p>
-              </div>
-            </div>
-            <div class="synccode-buttons">
-              <button type="button" class="btn btn-secondary" id="synccode-copy">Copy my sync code</button>
-              <button type="button" class="btn btn-secondary" id="synccode-share" hidden>Send…</button>
-              <button type="button" class="btn btn-ghost" id="synccode-paste">Paste a sync code</button>
-            </div>
-            <p class="panel-sub">Send your code to your family in a text. When they send theirs back, paste it here. The newest change to each chore wins.</p>
-          </section>
-
           <section class="panel" aria-labelledby="week-heading">
             <div class="panel-head">
               <div>
@@ -237,23 +222,6 @@
         <div class="dialog-actions">
           <button type="button" class="btn btn-ghost" data-close>Cancel</button>
           <button type="submit" class="btn btn-primary">Send request</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="synccode-dialog" aria-labelledby="synccode-title">
-      <form id="synccode-form" class="dialog-body" autocomplete="off">
-        <h2 id="synccode-title">Paste a sync code</h2>
-        <p class="dialog-sub" id="synccode-help"></p>
-        <p class="synccode-first" id="synccode-first" hidden>First sync on this device: its chores will be <strong>replaced</strong> by the ones in the code.</p>
-        <div class="field">
-          <label class="sr-only" for="synccode-input">Sync code</label>
-          <textarea id="synccode-input" rows="5" spellcheck="false" placeholder="CHOREPOOL1-..."></textarea>
-        </div>
-        <p class="unlock-error" id="synccode-error" hidden></p>
-        <div class="dialog-actions">
-          <button type="button" class="btn btn-ghost" data-close>Close</button>
-          <button type="submit" class="btn btn-primary" id="synccode-go">Sync</button>
         </div>
       </form>
     </dialog>

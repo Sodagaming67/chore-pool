@@ -373,10 +373,6 @@ body[data-role="kid"] .hero {
 .owner-status { font-size: 14px; margin-bottom: 12px; }
 .owner-btn { width: 100%; }
 .share-body { display: grid; gap: 10px; }
-.synccode-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.synccode-buttons .btn { flex: 1 1 auto; }
-#synccode-input { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
-.synccode-first { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); }
 .share-body .inline-form .role-select { flex: 1; }
 .share-status { font-size: 14px; font-weight: 600; color: var(--success, #15803d); }
 .share-status.bad { color: var(--danger, #b91c1c); }
