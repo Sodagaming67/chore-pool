@@ -6,6 +6,7 @@ import { firebaseConfig } from './firebase-config.js';
 import {
   startSync, firestoreBackend, newFamilyCode, savedFamilyCode, rememberFamilyCode, readInviteLink, inviteLink,
 } from './sync.js';
+import { createTracker, initSyncCodePanel } from './synccode.js'; // sync codes (copy/paste sharing)
 
 // =====================================================================
 // Data
@@ -45,7 +46,9 @@ function saveLocal() {
 function save() {
   saveLocal();
   sync?.push(); // send the change to the family's other devices
+  syncTracker?.track(state); // remember when things changed (for sync codes)
 }
+let syncTracker = null;
 let sync = null; // family sharing (see sync.js); null when sharing is off
 
 const uid = () =>
@@ -1142,6 +1145,24 @@ function renderShare() {
 checkPauseExpiry();
 render();
 connectFamily();
+
+// Sync codes: copy/paste sharing between devices (see synccode.js)
+syncTracker = createTracker();
+syncTracker.reset(state);
+initSyncCodePanel({
+  getState: () => state,
+  setState: (next, idMap) => {
+    const me = viewer();
+    state = { ...next, people: next.people || [], chores: next.chores || [], history: next.history || [], spent: next.spent || [] };
+    if (viewerId && idMap[viewerId]) viewerId = idMap[viewerId];
+    if (!personById(viewerId) && me) viewerId = state.people.find((p) => p.name.toLowerCase() === me.name.toLowerCase())?.id || null;
+    saveLocal();
+    sync?.push();
+    render();
+  },
+  viewerName: () => viewer()?.name || '',
+  showToast: (text) => showToast(text),
+}, syncTracker);
 // Reopen automatically when a timed shutdown runs out.
 // Also opens by itself when launch day arrives.
 let wasBeforeLaunch = beforeLaunch();
