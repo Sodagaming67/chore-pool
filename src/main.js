@@ -42,6 +42,10 @@ function save() {
 const uid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+// Was this device already using the app before the Dec 4 launch lock was added?
+const usedBeforeLaunchLock = (() => {
+  try { return !!JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')?.demoSeeded; } catch { return false; }
+})();
 let state = load();
 let viewerId = (() => { try { return localStorage.getItem(VIEWER_KEY); } catch { return null; } })();
 
@@ -64,6 +68,15 @@ const DEFAULT_KID = 'Philip';
     state.people.push({ id: uid(), name: ASKER, role: 'parent', color: COLORS[state.people.length % COLORS.length] });
   } else {
     asker.role = 'parent';
+  }
+
+  // Dad: a parent who can ask for chores.
+  const DAD = 'Dad';
+  const dad = state.people.find((p) => p.name.toLowerCase() === DAD.toLowerCase());
+  if (!dad) {
+    state.people.push({ id: uid(), name: DAD, role: 'parent', color: COLORS[state.people.length % COLORS.length] });
+  } else {
+    dad.role = 'parent';
   }
   save();
 })();
@@ -107,7 +120,7 @@ let heroScene = null;
 function notifyInbox() {
   const v = viewer();
   if (!v || v.role !== 'kid') return;
-  if (state.pause && !unlocked) return; // no popups on the "taking a break" screen
+  if ((state.pause && !unlocked) || beforeLaunch()) return; // no popups on the closed screen
   const inbox = inboxFor(v.id);
   if (!inbox.length) return;
   const from = [...new Set(inbox.map((c) => nameOf(c.requestedBy)))].join(' & ');
@@ -706,16 +719,41 @@ function checkPauseExpiry() {
   return false;
 }
 
+// ---------- Launch day ----------
+// New devices can't open the app until launch day (local midnight).
+// Devices that already used the app, or where the owner code was entered, are let in early.
+const LAUNCH = new Date(2026, 11, 4); // December 4, 2026
+const EARLY_KEY = 'chorepool:early-access';
+let earlyAccess = (() => {
+  try {
+    if (localStorage.getItem(EARLY_KEY) === null) localStorage.setItem(EARLY_KEY, usedBeforeLaunchLock ? '1' : '0');
+    return localStorage.getItem(EARLY_KEY) === '1';
+  } catch { return false; }
+})();
+const beforeLaunch = () => Date.now() < LAUNCH.getTime() && !earlyAccess;
+function grantEarlyAccess() {
+  earlyAccess = true;
+  try { localStorage.setItem(EARLY_KEY, '1'); } catch { /* storage unavailable */ }
+}
+
 function renderLock() {
   const paused = !!state.pause;
-  const closed = paused && !unlocked;
+  const notYet = beforeLaunch();
+  const closed = notYet || (paused && !unlocked);
   $('#closed-screen').hidden = !closed;
   $('#app-main').hidden = closed;
   $('.topbar-right').hidden = closed;
   if (closed) {
     hideToast();
-    $('#closed-message').textContent = state.pause.message || 'We\'ll be back soon.';
-    $('#closed-until').textContent = state.pause.until ? `Back on ${fmtWhen(state.pause.until)}` : 'Back soon';
+    if (notYet) {
+      $('#closed-heading').textContent = 'Chore Pool opens soon';
+      $('#closed-message').textContent = 'Come back on launch day!';
+      $('#closed-until').textContent = `Opens ${LAUNCH.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}`;
+    } else {
+      $('#closed-heading').textContent = 'Chore Pool is taking a break';
+      $('#closed-message').textContent = state.pause.message || 'We\'ll be back soon.';
+      $('#closed-until').textContent = state.pause.until ? `Back on ${fmtWhen(state.pause.until)}` : 'Back soon';
+    }
   }
 
   $('#pause-banner').hidden = !(paused && unlocked);
@@ -779,8 +817,9 @@ $('#show-unlock').addEventListener('click', () => {
 $('#unlock-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const pin = $('#unlock-pin');
-  if (state.pause && (await hashPin(pin.value)) === OWNER_CODE_HASH) {
+  if ((state.pause || beforeLaunch()) && (await hashPin(pin.value)) === OWNER_CODE_HASH) {
     unlocked = true;
+    if (beforeLaunch()) grantEarlyAccess(); // the owner's device stays open from now on
     viewerId = ownerAccount()?.id || viewerId;
     pin.value = '';
     $('#unlock-error').hidden = true;
@@ -982,7 +1021,13 @@ $('#viewer').addEventListener('change', (e) => {
 checkPauseExpiry();
 render();
 // Reopen automatically when a timed shutdown runs out.
-setInterval(() => { if (checkPauseExpiry()) render(); }, 30000);
+// Also opens by itself when launch day arrives.
+let wasBeforeLaunch = beforeLaunch();
+setInterval(() => {
+  const launchedNow = wasBeforeLaunch && !beforeLaunch();
+  wasBeforeLaunch = beforeLaunch();
+  if (checkPauseExpiry() || launchedNow) render();
+}, 30000);
 heroScene = initHeroScene($('#hero-3d'));
 heroScene?.setPalette(document.body.dataset.role === 'kid' ? KID_PALETTE : PARENT_PALETTE);
 setTimeout(notifyInbox, 900);
