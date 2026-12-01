@@ -25,8 +25,8 @@ and **needs no credit card**. A grown-up may need to do steps 1-5 with their Goo
 3. App nickname: `Chore Pool`. Leave "Firebase Hosting" unchecked. Click **Register app**.
 4. You'll see a block that starts with `const firebaseConfig = {`. Copy that whole block.
 
-## 5. Give the settings to Claude
-Paste the block to Claude and say "put this in the chore app". Claude puts it in
+## 5. Give the settings to Philip
+Send the block to Philip. He pastes it to Claude and says "put this in the chore app". Claude puts it in
 `src/firebase-config.js` and puts the app online again. (These settings are not secret.
 Firebase web settings are meant to be inside the app.)
 

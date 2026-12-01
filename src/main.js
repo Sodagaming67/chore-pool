@@ -1070,7 +1070,21 @@ async function copyInvite() {
   }
 }
 
+// Reminder for Dad to set up Firebase, until sharing is switched on.
+const SETUP_LATER_KEY = 'chorepool:setup-reminder-later';
+function renderSetupReminder() {
+  let later = null;
+  try { later = localStorage.getItem(SETUP_LATER_KEY); } catch { /* storage unavailable */ }
+  const isDad = viewer()?.name.toLowerCase() === 'dad';
+  $('#setup-banner').hidden = !isDad || sharingSetUp() || later === today();
+}
+$('#setup-later').addEventListener('click', () => {
+  try { localStorage.setItem(SETUP_LATER_KEY, today()); } catch { /* storage unavailable */ }
+  renderSetupReminder();
+});
+
 function renderShare() {
+  renderSetupReminder();
   const panel = $('#share-panel');
   if (!panel) return;
   // Only parents and the owner can invite devices.
