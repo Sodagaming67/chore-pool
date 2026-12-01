@@ -16,3 +16,7 @@ Then open the link it prints (usually http://localhost:5173).
 
 ## Build for later
 `npm run build` outputs a static site to `dist/`.
+
+## Family sharing
+Chores can be shared between family devices with a free Firebase database.
+Setup steps: [SHARING-SETUP.md](SHARING-SETUP.md). Test the sharing code: `node scripts/test-sync.mjs`

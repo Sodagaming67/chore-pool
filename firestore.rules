@@ -1,0 +1,17 @@
+rules_version = '2';
+// Chore Pool safety rules (paste these into Firebase > Firestore Database > Rules).
+// Each family's chores are one record named by a long secret family code.
+// You can only open a family's record if you already know its code (from the invite link).
+// Nobody can list all families or delete one.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /families/{code} {
+      allow get: if code.size() >= 20;
+      allow create, update: if code.size() >= 20
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 500000;
+      allow list, delete: if false;
+    }
+  }
+}

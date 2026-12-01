@@ -372,6 +372,10 @@ body[data-role="kid"] .hero {
 .owner-panel { border-color: color-mix(in srgb, #dc2626 30%, var(--border)); }
 .owner-status { font-size: 14px; margin-bottom: 12px; }
 .owner-btn { width: 100%; }
+.share-body { display: grid; gap: 10px; }
+.share-body .inline-form .role-select { flex: 1; }
+.share-status { font-size: 14px; font-weight: 600; color: var(--success, #15803d); }
+.share-status.bad { color: var(--danger, #b91c1c); }
 .pause-banner {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
   margin-top: 16px; padding: 10px 12px 10px 16px; border-radius: var(--radius-sm);

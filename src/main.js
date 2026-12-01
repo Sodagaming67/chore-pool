@@ -2,6 +2,10 @@ import '@fontsource-variable/inter';
 import gsap from 'gsap';
 import { initHeroScene } from './scene.js';
 import { DEALS } from './deals.js';
+import { firebaseConfig } from './firebase-config.js';
+import {
+  startSync, firestoreBackend, newFamilyCode, savedFamilyCode, rememberFamilyCode, readInviteLink, inviteLink,
+} from './sync.js';
 
 // =====================================================================
 // Data
@@ -32,12 +36,17 @@ function load() {
   return { people: [], chores: [], history: [], spent: [] };
 }
 
-function save() {
+function saveLocal() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorage.setItem(VIEWER_KEY, viewerId || '');
   } catch { /* storage unavailable */ }
 }
+function save() {
+  saveLocal();
+  sync?.push(); // send the change to the family's other devices
+}
+let sync = null; // family sharing (see sync.js); null when sharing is off
 
 const uid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -686,6 +695,7 @@ function render() {
   renderPeople();
   renderWeek();
   renderDeals();
+  renderShare();
   renderLock();
 }
 
@@ -981,6 +991,117 @@ $('#viewer').addEventListener('change', (e) => {
 });
 
 // =====================================================================
+// Family sharing (all devices see the same chores)
+// =====================================================================
+const sharingSetUp = () => !!firebaseConfig?.apiKey;
+let familyCode = savedFamilyCode();
+let shareStatus = { text: '', ok: true };
+const invite = readInviteLink();
+if (invite) {
+  familyCode = invite.code;
+  rememberFamilyCode(familyCode);
+}
+
+// Data from another device arrived.
+function applyRemote(next) {
+  const seen = new Set();
+  state = {
+    ...next,
+    people: (next.people || []).filter((p) => {
+      const k = p.name.toLowerCase(); // never show the same person twice
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }),
+    chores: next.chores || [], history: next.history || [], spent: next.spent || [],
+  };
+  saveLocal();
+  render();
+}
+
+async function connectFamily() {
+  sync?.stop();
+  sync = null;
+  if (!sharingSetUp() || !familyCode) return;
+  const joining = !!invite && familyCode === invite.code;
+  try {
+    const backend = await firestoreBackend(firebaseConfig, familyCode);
+    sync = startSync(backend, {
+      creating: !joining,
+      getState: () => state,
+      setState: (next) => {
+        applyRemote(next);
+        if (joining && invite.as) {
+          const me = state.people.find((p) => p.name.toLowerCase() === invite.as.toLowerCase());
+          if (me && viewerId !== me.id) { viewerId = me.id; saveLocal(); render(); }
+        }
+      },
+      onStatus: (text, ok) => { shareStatus = { text, ok }; renderShare(); },
+    });
+    // The database doesn't always report problems, so say so if nothing has happened yet.
+    setTimeout(() => {
+      if (sync && !shareStatus.text) {
+        shareStatus = { text: 'Still trying to connect. Check the internet, or the Firebase settings.', ok: false };
+        renderShare();
+      }
+    }, 15000);
+  } catch (err) {
+    shareStatus = { text: 'Sharing couldn\'t start. Check the Firebase settings.', ok: false };
+    renderShare();
+  }
+}
+
+function startSharing() {
+  familyCode = newFamilyCode();
+  rememberFamilyCode(familyCode);
+  shareStatus = { text: '', ok: true };
+  connectFamily();
+  renderShare();
+}
+
+async function copyInvite() {
+  const name = $('#share-person').value;
+  const link = inviteLink(familyCode, name);
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast(`Invite link for ${name} copied. Send it only to ${name}.`);
+  } catch {
+    window.prompt(`Copy this link and send it only to ${name}:`, link);
+  }
+}
+
+function renderShare() {
+  const panel = $('#share-panel');
+  if (!panel) return;
+  // Only parents and the owner can invite devices.
+  panel.hidden = !(isParent() || isOwner() || !state.people.some((p) => p.role === 'parent'));
+  const body = $('#share-body');
+  body.replaceChildren();
+  $('#footer-storage').textContent = sync ? 'Shared with your family' : 'Data is saved on this device only';
+
+  if (!sharingSetUp()) {
+    body.append(el('p', 'panel-sub', 'Sharing isn\'t switched on yet. It needs a free Firebase project (see SHARING-SETUP.md).'));
+    return;
+  }
+  if (!familyCode) {
+    body.append(el('p', 'panel-sub', 'Right now, chores only live on this device. Turn on sharing so every family device sees the same chores.'));
+    body.append(button('Start sharing', 'btn btn-primary owner-btn', startSharing));
+    return;
+  }
+  body.append(el('p', `share-status${shareStatus.ok ? '' : ' bad'}`, shareStatus.text || 'Connecting…'));
+  const row = el('div', 'inline-form');
+  const select = el('select', 'role-select');
+  select.id = 'share-person';
+  select.setAttribute('aria-label', 'Who the invite link is for');
+  state.people.forEach((p) => select.append(new Option(p.name, p.name)));
+  const dad = state.people.find((p) => p.name.toLowerCase() === 'dad');
+  if (dad) select.value = dad.name;
+  row.append(select, button('Copy invite link', 'btn btn-secondary', copyInvite));
+  body.append(row);
+  body.append(el('p', 'panel-sub', 'They open the link once on their phone or computer. Anyone with the link can see your family\'s chores, so only send it to family.'));
+}
+
+// =====================================================================
 // Start
 // =====================================================================
 // One-time sample requests so you can see how everything works.
@@ -999,7 +1120,7 @@ $('#viewer').addEventListener('change', (e) => {
 })();
 
 (function seedDemo() {
-  if (state.demoSeeded) return;
+  if (state.demoSeeded || invite) return; // a device joining a family gets the family's chores instead
   state.demoSeeded = true;
   const parent = state.people.find((p) => p.role === 'parent');
   if (!parent) return;
@@ -1020,6 +1141,7 @@ $('#viewer').addEventListener('change', (e) => {
 
 checkPauseExpiry();
 render();
+connectFamily();
 // Reopen automatically when a timed shutdown runs out.
 // Also opens by itself when launch day arrives.
 let wasBeforeLaunch = beforeLaunch();
